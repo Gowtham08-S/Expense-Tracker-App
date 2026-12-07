@@ -1,67 +1,655 @@
-{% extends "base.html" %}
-{% block title %}Dashboard · Expense Tracker{% endblock %}
-{% block content %}
-<div class="page-head">
-  <h1>Dashboard <span class="muted">{{ d.label }}</span></h1>
-  <form method="get" class="inline">
-    <input type="month" name="month" value="{{ d.month }}" aria-label="Month" onchange="this.form.submit()">
-    <noscript><button class="btn small">Go</button></noscript>
-  </form>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense Tracker - Python Capstone Project</title>
+<meta name="description" content="Expense Tracker: a Flask + SQLite capstone project with an interactive live demo, architecture and database documentation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B8%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f5f7fb; --panel:#ffffff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+  --brand:#4f46e5; --brand-dark:#4338ca; --ok:#16a34a; --warn:#d97706; --over:#dc2626; --soft:#eef2ff;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f172a; --panel:#1e293b; --text:#e5e7eb; --muted:#94a3b8; --line:#334155; --brand:#818cf8; --brand-dark:#6366f1; --soft:#1e1b4b; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+a{color:var(--brand);text-decoration:none} a:hover{text-decoration:underline}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+header.site{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header.site .bar{display:flex;justify-content:space-between;align-items:center;height:56px;gap:12px}
+.logo{font-weight:700;color:var(--text)}
+header.site nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:.92rem}
+header.site nav a{color:var(--muted);font-weight:500}
+header.site nav a.btn{color:#fff}
+.btn{display:inline-block;background:var(--brand);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer}
+.btn:hover{background:var(--brand-dark);text-decoration:none;color:#fff}
+.btn.small{padding:6px 12px;font-size:.85rem}
+.btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft);color:var(--brand)}
+.hero{padding:44px 0 26px;text-align:center}
+.hero h1{font-size:clamp(1.8rem,5vw,2.8rem);margin:0 0 10px}
+.hero p{max-width:690px;margin:0 auto 18px;color:var(--muted);font-size:1.08rem}
+.hero .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.chip{background:var(--soft);color:var(--brand);border-radius:99px;padding:3px 12px;font-size:.82rem;font-weight:600}
+section.block{padding:28px 0}
+section.block>.wrap>h2{font-size:1.5rem;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.9rem;margin:0 0 14px}
 
-<section class="cards">
-  <div class="card"><span>Total spent</span><strong>{{ d.total|inr }}</strong></div>
-  <div class="card"><span>Transactions</span><strong>{{ d.transactions }}</strong></div>
-  <div class="card"><span>Average per day</span><strong>{{ d.average_per_day|inr }}</strong></div>
-  <div class="card"><span>Top category</span><strong>{{ d.top_category or '-' }}</strong></div>
+/* ---------- demo app ---------- */
+.shell{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.shell-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{background:none;border:0;font:inherit;font-weight:600;font-size:.92rem;color:var(--muted);padding:7px 12px;border-radius:8px;cursor:pointer}
+.tab:hover{background:var(--soft)} .tab.active{color:var(--brand);background:var(--soft)}
+#app{padding:16px;background:var(--bg)}
+.page-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.page-head h3{margin:0;font-size:1.25rem}
+.muted{color:var(--muted);font-weight:400}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi span{display:block;color:var(--muted);font-size:.82rem} .kpi strong{font-size:1.35rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin-bottom:14px}
+.panel h4{margin:0 0 12px;font-size:1rem;display:flex;justify-content:space-between}
+.row-bar{margin-bottom:11px} .row-top{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;margin-bottom:4px}
+.track{height:9px;background:var(--line);border-radius:99px;overflow:hidden}
+.fill{background:var(--brand);height:100%;border-radius:99px}
+.fill.ok{background:var(--ok)} .fill.warn{background:var(--warn)} .fill.over{background:var(--over)}
+.st-ok{color:var(--ok)} .st-warn{color:var(--warn)} .st-over{color:var(--over);font-weight:600}
+.trend{display:flex;gap:8px;align-items:flex-end;height:200px}
+.tbar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;color:var(--muted);text-align:center;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+.tbar em{font-size:.6rem;font-style:normal;margin-bottom:3px;word-break:break-all}
+.tbar .col{width:100%;max-width:46px;height:130px;display:flex;align-items:flex-end;background:var(--line);border-radius:6px;overflow:hidden}
+.tbar .col .fill{width:100%;border-radius:6px 6px 0 0;opacity:.55}
+.tbar.current .fill{opacity:1} .tbar small{margin-top:4px;font-size:.7rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+.num{text-align:right;white-space:nowrap} .scroll{overflow-x:auto}
+.tag{background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:99px;font-size:.78rem}
+.actions{white-space:nowrap;text-align:right}
+button.link{background:none;border:0;color:var(--brand);cursor:pointer;font:inherit;padding:0 0 0 10px}
+button.link.danger{color:var(--over)}
+input,select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters input,.filters select,.inline input{width:auto}
+input:focus,select:focus,.tab:focus-visible,.btn:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.form{max-width:540px} .form label{display:block;font-weight:600;font-size:.9rem;margin-bottom:13px}
+.form input,.form select{margin-top:5px;font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px} .form-actions{display:flex;gap:10px;margin-top:6px}
+.err{display:block;color:var(--over);font-size:.82rem;font-weight:500;margin-top:3px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:#166534;color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:50;font-size:.92rem}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- docs sections ---------- */
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.features .card h3{margin:0 0 4px;font-size:1rem}
+.features .card p{margin:0;color:var(--muted);font-size:.92rem}
+.arch{display:flex;flex-direction:column;align-items:center;gap:6px}
+.arch .box{width:min(520px,100%);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.arch .box b{display:block} .arch .box small{color:var(--muted)}
+.arch .box.db{background:var(--soft);border-color:var(--brand)}
+.arch .arrow{color:var(--muted);font-size:1.2rem;line-height:1}
+.side{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.side .chip{background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.tables h3{margin:0 0 8px;font-size:1rem} .tables td,.tables th{font-size:.85rem}
+pre{background:#0f172a;color:#e5e7eb;border-radius:10px;padding:14px;overflow-x:auto;font-size:.85rem;margin:0}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.shots img{width:100%;border:1px solid var(--line);border-radius:10px;display:block}
+.shots figcaption{font-size:.82rem;color:var(--muted);margin-top:4px} .shots figure{margin:0}
+footer.site{border-top:1px solid var(--line);margin-top:30px;padding:22px 0;color:var(--muted);font-size:.9rem;text-align:center}
+@media(max-width:560px){.two{grid-template-columns:1fr} header.site nav a.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap bar">
+    <span class="logo">💸 Expense Tracker</span>
+    <nav>
+      <a class="hide-sm" href="#demo">Live demo</a>
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#architecture">Architecture</a>
+      <a class="hide-sm" href="#database">Database</a>
+      <a class="btn small" href="https://github.com/Gowtham08-S/expense-tracker">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero wrap">
+  <h1>Expense Tracker</h1>
+  <p>A portfolio-ready Python capstone project: record expenses, set monthly budgets and see where your money goes. Built with <strong>Flask</strong> and <strong>SQLite</strong>, with validation, logging, exception safety and 34 automated tests.</p>
+  <div class="cta">
+    <a class="btn" href="#demo">Try the live demo</a>
+    <a class="btn ghost" href="https://github.com/Gowtham08-S/expense-tracker">View source code</a>
+  </div>
+  <div class="chips"><span class="chip">Python 3.12</span><span class="chip">Flask</span><span class="chip">SQLite</span><span class="chip">Jinja2</span><span class="chip">unittest</span><span class="chip">Layered architecture</span></div>
 </section>
 
-<div class="grid2">
-  <section class="panel">
-    <h2>Spending by category</h2>
-    {% for c in d.breakdown %}
-      <div class="row-bar">
-        <div class="row-top"><span>{{ c.name }} <small class="muted">({{ c.count }})</small></span>
-          <span>{{ c.total|inr }} <small class="muted">{{ c.share }}%</small></span></div>
-        <div class="track"><div class="fill" style="width: {{ c.bar }}%"></div></div>
+<section class="block" id="demo">
+  <div class="wrap">
+    <h2>Live demo</h2>
+    <p class="lead">Add, edit and delete expenses, change budgets, filter and export CSV. Everything works right here.</p>
+    <p class="note">ℹ️ This page runs a JavaScript version of the app so it can be hosted for free on GitHub Pages. Your data stays in <strong>your own browser</strong> (it is never sent anywhere). The full Python/Flask + SQLite application is in the GitHub repository.</p>
+    <div class="shell">
+      <div class="shell-top">
+        <div class="tabs" role="tablist" aria-label="Demo sections">
+          <button class="tab" data-view="dashboard">Dashboard</button>
+          <button class="tab" data-view="expenses">Expenses</button>
+          <button class="tab" data-view="budgets">Budgets</button>
+          <button class="tab" data-view="form" data-new="1">+ Add expense</button>
+        </div>
+        <button class="btn ghost small" id="reset" type="button">Reset demo data</button>
       </div>
-    {% else %}<p class="muted">No expenses in {{ d.label }}. <a href="{{ url_for('main.new_expense') }}">Add one</a>.</p>{% endfor %}
-  </section>
-
-  <section class="panel">
-    <h2>Last 6 months</h2>
-    <div class="trend">
-      {% for t in d.trend %}
-        <a class="tbar {% if t.month == d.month %}current{% endif %}" href="{{ url_for('main.dashboard', month=t.month) }}">
-          <em>{{ t.total|inr }}</em>
-          <div class="col"><div class="fill" style="height: {{ t.height }}%"></div></div>
-          <small>{{ t.label }}</small>
-        </a>
-      {% endfor %}
+      <div id="app" aria-live="polite"></div>
     </div>
-  </section>
-</div>
+  </div>
+</section>
 
-<div class="grid2">
-  <section class="panel">
-    <h2>Budgets <a class="small-link" href="{{ url_for('main.budgets') }}">Edit</a></h2>
-    {% for b in d.budgets %}
-      <div class="row-bar">
-        <div class="row-top"><span>{{ b.name }}</span>
-          <span class="status {{ b.status }}">{{ b.spent|inr }} / {{ b.limit|inr }} ({{ b.percent }}%)</span></div>
-        <div class="track"><div class="fill {{ b.status }}" style="width: {{ b.bar }}%"></div></div>
+<section class="block" id="features">
+  <div class="wrap">
+    <h2>Features</h2>
+    <p class="lead">What the application does and the engineering practices behind it.</p>
+    <div class="features">
+      <div class="card"><h3>Full CRUD</h3><p>Add, view, edit and delete expenses stored in SQLite with parameterised SQL.</p></div>
+      <div class="card"><h3>Dashboard</h3><p>Total spent, transactions, average per day, top category, category breakdown and a 6-month trend.</p></div>
+      <div class="card"><h3>Budgets</h3><p>Monthly limit per category with green / orange (80%+) / red (over budget) status.</p></div>
+      <div class="card"><h3>Validation</h3><p>Amount, date, category and description are checked, with a clear message under each field.</p></div>
+      <div class="card"><h3>Exception safety</h3><p>Typed exceptions become friendly pages; unexpected errors are logged and never shown as a stack trace.</p></div>
+      <div class="card"><h3>Logging</h3><p>Every action and error is written to a rotating <code>logs/app.log</code> file.</p></div>
+      <div class="card"><h3>Security</h3><p>CSRF tokens, auto-escaped templates, parameterised queries and security headers.</p></div>
+      <div class="card"><h3>Tested</h3><p>34 automated tests cover validation, SQL, budgets, routes, CSRF and error pages.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="screens">
+  <div class="wrap">
+    <h2>Screenshots of the Flask application</h2>
+    <p class="lead">The Python version running locally.</p>
+    <div class="shots">
+      <figure><img src="screenshots/dashboard.png" alt="Dashboard screenshot" loading="lazy"><figcaption>Dashboard</figcaption></figure>
+      <figure><img src="screenshots/expenses.png" alt="Expenses list screenshot" loading="lazy"><figcaption>Expenses</figcaption></figure>
+      <figure><img src="screenshots/add-expense.png" alt="Add expense form screenshot" loading="lazy"><figcaption>Add expense</figcaption></figure>
+      <figure><img src="screenshots/budgets.png" alt="Budgets screenshot" loading="lazy"><figcaption>Budgets</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="architecture">
+  <div class="wrap">
+    <h2>System architecture</h2>
+    <p class="lead">A layered design: each layer has one job and only talks to the layer below it.</p>
+    <div class="panel">
+      <div class="arch">
+        <div class="box"><b>Browser</b><small>HTML pages, forms, CSS</small></div><div class="arrow">↓</div>
+        <div class="box"><b>routes.py</b><small>URLs, CSRF check, renders templates</small></div><div class="arrow">↓</div>
+        <div class="box"><b>services.py</b><small>business logic: dashboard, budgets, CSV export</small></div><div class="arrow">↓</div>
+        <div class="box"><b>repository.py</b><small>all SQL queries (parameterised)</small></div><div class="arrow">↓</div>
+        <div class="box db"><b>SQLite database</b><small>categories · expenses · budgets</small></div>
       </div>
-    {% else %}<p class="muted">No budgets set yet. <a href="{{ url_for('main.budgets') }}">Set budgets</a>.</p>{% endfor %}
-  </section>
+      <div class="side">
+        <span class="chip">validators.py - input checks</span>
+        <span class="chip">exceptions.py - typed errors</span>
+        <span class="chip">logging_config.py - app.log</span>
+        <span class="chip">utils.py - money and dates</span>
+      </div>
+    </div>
+  </div>
+</section>
 
-  <section class="panel">
-    <h2>Recent expenses <a class="small-link" href="{{ url_for('main.expenses', month=d.month) }}">View all</a></h2>
-    <table>
-      {% for e in d.recent %}
-      <tr><td>{{ e.expense_date }}</td><td>{{ e.description }}<br><small class="muted">{{ e.category }}</small></td>
-          <td class="num">{{ e.amount_paise|inr }}</td></tr>
-      {% else %}<tr><td class="muted">Nothing yet.</td></tr>{% endfor %}
-    </table>
-  </section>
-</div>
-{% endblock %}
+<section class="block" id="database">
+  <div class="wrap">
+    <h2>Database schema</h2>
+    <p class="lead">Three tables. Money is stored as <strong>integer paise</strong> to avoid floating-point rounding errors.</p>
+    <div class="tables">
+      <div class="panel"><h3>categories</h3>
+        <table><tr><th>Column</th><th>Type</th><th>Rules</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td>PK, autoincrement</td></tr>
+        <tr><td>name</td><td>TEXT</td><td>NOT NULL, UNIQUE</td></tr></table></div>
+      <div class="panel"><h3>expenses</h3>
+        <table><tr><th>Column</th><th>Type</th><th>Rules</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td>PK</td></tr>
+        <tr><td>amount_paise</td><td>INTEGER</td><td>NOT NULL, &gt; 0</td></tr>
+        <tr><td>category_id</td><td>INTEGER</td><td>FK → categories</td></tr>
+        <tr><td>description</td><td>TEXT</td><td>NOT NULL</td></tr>
+        <tr><td>expense_date</td><td>TEXT</td><td>YYYY-MM-DD</td></tr>
+        <tr><td>payment_method</td><td>TEXT</td><td>Cash / Card / UPI / Net Banking</td></tr>
+        <tr><td>created_at, updated_at</td><td>TEXT</td><td>default now</td></tr></table></div>
+      <div class="panel"><h3>budgets</h3>
+        <table><tr><th>Column</th><th>Type</th><th>Rules</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td>PK</td></tr>
+        <tr><td>category_id</td><td>INTEGER</td><td>FK, UNIQUE, cascade delete</td></tr>
+        <tr><td>monthly_limit_paise</td><td>INTEGER</td><td>NOT NULL, &gt; 0</td></tr></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="run">
+  <div class="wrap">
+    <h2>Run the Python version</h2>
+    <p class="lead">Clone the repository and start the Flask application locally.</p>
+<pre><code>git clone https://github.com/Gowtham08-S/expense-tracker.git
+cd expense-tracker
+python -m venv venv
+venv\Scripts\activate        # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+python run.py                # open http://127.0.0.1:5000
+
+python -m unittest discover tests    # run the 34 tests</code></pre>
+  </div>
+</section>
+</main>
+
+<footer class="site">
+  <div class="wrap">Python Capstone Project · Built with Python, Flask &amp; SQLite · <a href="https://github.com/Gowtham08-S/expense-tracker">Source on GitHub</a></div>
+</footer>
+<div id="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- constants & helpers ---------- */
+  var CATEGORIES = ['Food', 'Transport', 'Shopping', 'Bills', 'Health', 'Entertainment', 'Education', 'Other'];
+  var METHODS = ['Cash', 'Card', 'UPI', 'Net Banking'];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var KEY = 'expense-tracker-demo-v1';
+  var DEMO = {
+    Food: [['Groceries', 'Lunch at cafe', 'Dinner with friends', 'Swiggy order', 'Fruits and vegetables'], 80, 1800],
+    Transport: [['Metro card recharge', 'Auto fare', 'Petrol', 'Cab to airport'], 40, 1500],
+    Shopping: [['New headphones', 'T-shirt', 'Phone cover', 'Books'], 300, 4500],
+    Bills: [['Electricity bill', 'Internet bill', 'Mobile recharge', 'Water bill'], 250, 2500],
+    Health: [['Pharmacy', 'Doctor consultation', 'Vitamins'], 150, 1800],
+    Entertainment: [['Movie tickets', 'OTT subscription', 'Gaming'], 150, 1200],
+    Education: [['Online course', 'Stationery', 'Exam fee'], 200, 3000]
+  };
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayISO() { return iso(new Date()); }
+  function currentMonth() { return todayISO().slice(0, 7); }
+  function shiftMonth(m, delta) {
+    var idx = parseInt(m.slice(0, 4), 10) * 12 + (parseInt(m.slice(5, 7), 10) - 1) + delta;
+    return Math.floor(idx / 12) + '-' + pad((idx % 12) + 1);
+  }
+  function recentMonths(end, n) {
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) out.push(shiftMonth(end, -i));
+    return out;
+  }
+  function monthLabel(m) { return MONTHS[parseInt(m.slice(5, 7), 10) - 1] + ' ' + m.slice(0, 4); }
+  function daysElapsed(m) {
+    var y = parseInt(m.slice(0, 4), 10), mo = parseInt(m.slice(5, 7), 10), now = new Date();
+    if (y === now.getFullYear() && mo === now.getMonth() + 1) return Math.max(now.getDate(), 1);
+    return new Date(y, mo, 0).getDate();
+  }
+  function inr(paise) {
+    paise = Math.round(paise || 0);
+    var sign = paise < 0 ? '-' : '';
+    var abs = Math.abs(paise), rupees = Math.floor(abs / 100), minor = abs % 100;
+    var s = String(rupees);
+    if (s.length > 3) {
+      var head = s.slice(0, -3), tail = s.slice(-3), groups = [];
+      while (head.length > 2) { groups.unshift(head.slice(-2)); head = head.slice(0, -2); }
+      if (head) groups.unshift(head);
+      s = groups.concat([tail]).join(',');
+    }
+    return sign + '₹' + s + '.' + pad(minor);
+  }
+  function validMonth(v) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(v || ''); }
+
+  /* ---------- seed data (deterministic) ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function seed() {
+    var rnd = mulberry32(42);
+    function pick(a) { return a[Math.floor(rnd() * a.length)]; }
+    function int(lo, hi) { return lo + Math.floor(rnd() * (hi - lo + 1)); }
+    var cats = Object.keys(DEMO), t = new Date(); t.setHours(12, 0, 0, 0);
+    var items = [];
+    for (var i = 0; i < 60; i++) {
+      var cat = pick(cats), cfg = DEMO[cat];
+      var back = i < 22 ? int(0, t.getDate() - 1) : int(t.getDate(), t.getDate() + 119);
+      var d = new Date(t); d.setDate(d.getDate() - back);
+      items.push({ id: i + 1, amountPaise: int(cfg[1], cfg[2]) * 100 + pick([0, 0, 50]), category: cat,
+        description: pick(cfg[0]), date: iso(d), method: pick(['UPI', 'UPI', 'Card', 'Cash', 'Net Banking']) });
+    }
+    return { expenses: items, nextId: 61,
+      budgets: { Food: 800000, Transport: 300000, Shopping: 500000, Entertainment: 200000 } };
+  }
+
+  /* ---------- storage (safe if localStorage is blocked) ---------- */
+  function validState(s) {
+    return s && Array.isArray(s.expenses) && s.budgets && typeof s.budgets === 'object' && Number.isInteger(s.nextId) &&
+      s.expenses.every(function (e) {
+        return e && Number.isInteger(e.id) && Number.isInteger(e.amountPaise) && e.amountPaise > 0 &&
+          CATEGORIES.indexOf(e.category) >= 0 && typeof e.description === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(e.date) && METHODS.indexOf(e.method) >= 0;
+      });
+  }
+  function load() {
+    try {
+      var raw = window.localStorage.getItem(KEY);
+      if (raw) { var s = JSON.parse(raw); if (validState(s)) return s; }
+    } catch (e) { /* storage unavailable or corrupted: fall through to fresh seed */ }
+    return seed();
+  }
+  function save() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* keep working in memory */ }
+  }
+
+  /* ---------- state ---------- */
+  var state = load();
+  var view = 'dashboard', editId = null, dashMonth = currentMonth();
+  var filt = { month: '', cat: '', q: '' };
+  var form = { values: {}, errors: {} };
+  var app = $('#app');
+
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  /* ---------- validation (mirrors validators.py) ---------- */
+  function parseAmount(raw) {
+    var s = String(raw == null ? '' : raw).trim().replace(/,/g, '');
+    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(s)) throw new Error('Enter a valid number, e.g. 250 or 99.50.');
+    var v = parseFloat(s);
+    if (v <= 0) throw new Error('Amount must be greater than zero.');
+    if (v > 10000000) throw new Error('Amount is too large (maximum ₹1,00,00,000).');
+    var p = Math.round(v * 100);
+    if (p < 1) throw new Error('Amount must be at least ₹0.01.');
+    return p;
+  }
+  function parseDate(raw) {
+    var s = String(raw || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error('Use a valid date (YYYY-MM-DD).');
+    var d = new Date(s + 'T12:00:00');
+    if (isNaN(d.getTime()) || iso(d) !== s) throw new Error('Use a valid date (YYYY-MM-DD).');
+    if (parseInt(s.slice(0, 4), 10) < 2000) throw new Error('Date is too far in the past.');
+    if (s > todayISO()) throw new Error('Date cannot be in the future.');
+    return s;
+  }
+  function validateExpense(v) {
+    var errors = {}, clean = {};
+    try { clean.amountPaise = parseAmount(v.amount); } catch (e) { errors.amount = e.message; }
+    if (CATEGORIES.indexOf(v.category) < 0) errors.category = 'Choose a category.'; else clean.category = v.category;
+    var desc = String(v.description || '').trim();
+    if (desc.length < 1 || desc.length > 100) errors.description = 'Description must be 1-100 characters.'; else clean.description = desc;
+    try { clean.date = parseDate(v.date); } catch (e) { errors.date = e.message; }
+    if (METHODS.indexOf(v.method) < 0) errors.method = 'Choose a payment method.'; else clean.method = v.method;
+    return { errors: errors, clean: clean };
+  }
+
+  /* ---------- analytics (mirrors services.py) ---------- */
+  function inMonth(m) { return state.expenses.filter(function (e) { return e.date.slice(0, 7) === m; }); }
+  function sum(rows) { return rows.reduce(function (a, e) { return a + e.amountPaise; }, 0); }
+  function summary(month) {
+    var rows = inMonth(month), total = sum(rows), by = {};
+    rows.forEach(function (e) {
+      by[e.category] = by[e.category] || { total: 0, count: 0 };
+      by[e.category].total += e.amountPaise; by[e.category].count++;
+    });
+    var breakdown = Object.keys(by).map(function (n) { return { name: n, total: by[n].total, count: by[n].count }; })
+      .sort(function (a, b) { return b.total - a.total; });
+    var biggest = breakdown.length ? breakdown[0].total : 0;
+    breakdown.forEach(function (c) {
+      c.share = total ? Math.round(c.total * 100 / total) : 0;
+      c.bar = biggest ? Math.round(c.total * 100 / biggest) : 0;
+    });
+    var budgets = Object.keys(state.budgets).sort().map(function (n) {
+      var limit = state.budgets[n], spent = by[n] ? by[n].total : 0, pct = Math.round(spent * 100 / limit);
+      return { name: n, spent: spent, limit: limit, percent: pct, bar: Math.min(pct, 100),
+        status: spent > limit ? 'over' : (pct >= 80 ? 'warn' : 'ok') };
+    });
+    var months = recentMonths(month, 6), totals = {};
+    state.expenses.forEach(function (e) { var m = e.date.slice(0, 7); totals[m] = (totals[m] || 0) + e.amountPaise; });
+    var peak = Math.max.apply(null, months.map(function (m) { return totals[m] || 0; }).concat([0]));
+    var trend = months.map(function (m) {
+      return { month: m, label: monthLabel(m), total: totals[m] || 0, height: peak ? Math.round((totals[m] || 0) * 100 / peak) : 0 };
+    });
+    var recent = rows.slice().sort(function (a, b) { return b.date.localeCompare(a.date) || b.id - a.id; }).slice(0, 5);
+    return { month: month, label: monthLabel(month), total: total, count: rows.length,
+      avg: Math.floor(total / daysElapsed(month)), top: breakdown.length ? breakdown[0].name : '-',
+      breakdown: breakdown, budgets: budgets, trend: trend, recent: recent };
+  }
+  function filtered() {
+    var q = filt.q.toLowerCase();
+    return state.expenses.filter(function (e) {
+      return (!filt.month || e.date.slice(0, 7) === filt.month) && (!filt.cat || e.category === filt.cat) &&
+        (!q || e.description.toLowerCase().indexOf(q) >= 0);
+    }).sort(function (a, b) { return b.date.localeCompare(a.date) || b.id - a.id; });
+  }
+
+  /* ---------- views ---------- */
+  function renderDashboard() {
+    var s = summary(dashMonth);
+    var html = '<div class="page-head"><h3>Dashboard <span class="muted">' + esc(s.label) + '</span></h3>' +
+      '<span class="inline"><input type="month" data-role="dash-month" value="' + esc(s.month) + '" aria-label="Month"></span></div>' +
+      '<div class="cards">' +
+      '<div class="card kpi"><span>Total spent</span><strong>' + inr(s.total) + '</strong></div>' +
+      '<div class="card kpi"><span>Transactions</span><strong>' + s.count + '</strong></div>' +
+      '<div class="card kpi"><span>Average per day</span><strong>' + inr(s.avg) + '</strong></div>' +
+      '<div class="card kpi"><span>Top category</span><strong>' + esc(s.top) + '</strong></div></div>';
+
+    html += '<div class="grid2"><section class="panel"><h4>Spending by category</h4>';
+    html += s.breakdown.length ? s.breakdown.map(function (c) {
+      return '<div class="row-bar"><div class="row-top"><span>' + esc(c.name) + ' <small class="muted">(' + c.count + ')</small></span>' +
+        '<span>' + inr(c.total) + ' <small class="muted">' + c.share + '%</small></span></div>' +
+        '<div class="track"><div class="fill" style="width:' + c.bar + '%"></div></div></div>';
+    }).join('') : '<p class="muted">No expenses in ' + esc(s.label) + '.</p>';
+    html += '</section><section class="panel"><h4>Last 6 months</h4><div class="trend">' + s.trend.map(function (t) {
+      return '<button type="button" class="tbar' + (t.month === s.month ? ' current' : '') + '" data-action="pick-month" data-month="' + t.month + '">' +
+        '<em>' + inr(t.total) + '</em><div class="col"><div class="fill" style="height:' + t.height + '%"></div></div><small>' + esc(t.label) + '</small></button>';
+    }).join('') + '</div></section></div>';
+
+    html += '<div class="grid2"><section class="panel"><h4>Budgets <button class="link" data-action="go" data-view="budgets" type="button">Edit</button></h4>';
+    html += s.budgets.length ? s.budgets.map(function (b) {
+      return '<div class="row-bar"><div class="row-top"><span>' + esc(b.name) + '</span><span class="st-' + b.status + '">' +
+        inr(b.spent) + ' / ' + inr(b.limit) + ' (' + b.percent + '%)</span></div>' +
+        '<div class="track"><div class="fill ' + b.status + '" style="width:' + b.bar + '%"></div></div></div>';
+    }).join('') : '<p class="muted">No budgets set yet.</p>';
+    html += '</section><section class="panel"><h4>Recent expenses <button class="link" data-action="go" data-view="expenses" type="button">View all</button></h4><table>' +
+      (s.recent.length ? s.recent.map(function (e) {
+        return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.description) + '<br><small class="muted">' + esc(e.category) +
+          '</small></td><td class="num">' + inr(e.amountPaise) + '</td></tr>';
+      }).join('') : '<tr><td class="muted">Nothing yet.</td></tr>') + '</table></section></div>';
+    app.innerHTML = html;
+  }
+
+  function renderExpenses() {
+    app.innerHTML = '<div class="page-head"><h3>Expenses</h3><div>' +
+      '<button class="btn ghost small" data-action="export" type="button">Export CSV</button> ' +
+      '<button class="btn small" data-action="new" type="button">+ Add expense</button></div></div>' +
+      '<div class="filters"><input type="month" data-role="f-month" value="' + esc(filt.month) + '" aria-label="Month">' +
+      '<select data-role="f-cat" aria-label="Category"><option value="">All categories</option>' +
+      CATEGORIES.map(function (c) { return '<option' + (filt.cat === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+      '<input type="search" data-role="f-q" value="' + esc(filt.q) + '" placeholder="Search description" aria-label="Search description">' +
+      '<button class="btn ghost small" data-action="clear" type="button">Clear</button></div>' +
+      '<section class="panel" id="list"></section>';
+    updateList();
+  }
+  function updateList() {
+    var rows = filtered(), box = $('#list');
+    if (!box) return;
+    box.innerHTML = '<p class="muted">' + rows.length + ' expense' + (rows.length === 1 ? '' : 's') + ' · Total <strong>' + inr(sum(rows)) + '</strong></p>' +
+      '<div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Payment</th><th class="num">Amount</th><th></th></tr></thead><tbody>' +
+      (rows.length ? rows.map(function (e) {
+        return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.description) + '</td><td><span class="tag">' + esc(e.category) + '</span></td><td>' +
+          esc(e.method) + '</td><td class="num">' + inr(e.amountPaise) + '</td><td class="actions">' +
+          '<button class="link" type="button" data-action="edit" data-id="' + e.id + '">Edit</button>' +
+          '<button class="link danger" type="button" data-action="delete" data-id="' + e.id + '">Delete</button></td></tr>';
+      }).join('') : '<tr><td colspan="6" class="muted">No expenses match.</td></tr>') + '</tbody></table></div>';
+  }
+
+  function errHtml(k) { return form.errors[k] ? '<span class="err">' + esc(form.errors[k]) + '</span>' : ''; }
+  function renderForm() {
+    var v = form.values;
+    app.innerHTML = '<div class="page-head"><h3>' + (editId ? 'Edit expense' : 'Add expense') + '</h3></div>' +
+      '<form class="panel form" id="expense-form" novalidate>' +
+      '<label>Amount (₹)<input name="amount" inputmode="decimal" placeholder="250.00" value="' + esc(v.amount || '') + '" required>' + errHtml('amount') + '</label>' +
+      '<label>Category<select name="category" required><option value="">Choose...</option>' +
+      CATEGORIES.map(function (c) { return '<option' + (v.category === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' + errHtml('category') + '</label>' +
+      '<label>Description<input name="description" maxlength="100" placeholder="What was it for?" value="' + esc(v.description || '') + '" required>' + errHtml('description') + '</label>' +
+      '<div class="two"><label>Date<input type="date" name="date" max="' + todayISO() + '" value="' + esc(v.date || '') + '" required>' + errHtml('date') + '</label>' +
+      '<label>Payment method<select name="method">' +
+      METHODS.map(function (m) { return '<option' + (v.method === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' + errHtml('method') + '</label></div>' +
+      '<div class="form-actions"><button class="btn" type="submit">Save</button>' +
+      '<button class="btn ghost" type="button" data-action="go" data-view="expenses">Cancel</button></div></form>';
+  }
+  function openForm(id) {
+    editId = id || null;
+    form.errors = {};
+    if (id) {
+      var e = state.expenses.filter(function (x) { return x.id === id; })[0];
+      if (!e) { toast('That expense no longer exists.'); return go('expenses'); }
+      form.values = { amount: (e.amountPaise / 100).toFixed(2), category: e.category, description: e.description, date: e.date, method: e.method };
+    } else {
+      form.values = { amount: '', category: '', description: '', date: todayISO(), method: 'UPI' };
+    }
+    go('form');
+  }
+
+  function renderBudgets(errors, values) {
+    errors = errors || {};
+    app.innerHTML = '<div class="page-head"><h3>Monthly budgets</h3></div>' +
+      '<form class="panel form" id="budget-form" novalidate><p class="muted">Set a monthly limit per category (in ₹). Leave blank for no budget. The dashboard warns you at 80% and when you go over.</p>' +
+      CATEGORIES.map(function (c) {
+        var val = values && values[c] != null ? values[c] : (state.budgets[c] ? String(state.budgets[c] / 100) : '');
+        return '<label>' + c + '<input name="' + c + '" inputmode="decimal" placeholder="No budget" value="' + esc(val) + '">' +
+          (errors[c] ? '<span class="err">' + esc(errors[c]) + '</span>' : '') + '</label>';
+      }).join('') + '<div class="form-actions"><button class="btn" type="submit">Save budgets</button></div></form>';
+  }
+
+  function go(v) {
+    view = v;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      var active = t.dataset.view === v && (v !== 'form' || true);
+      if (v === 'form') active = t.dataset.view === 'form';
+      t.classList.toggle('active', active);
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (v === 'dashboard') renderDashboard();
+    else if (v === 'expenses') renderExpenses();
+    else if (v === 'form') renderForm();
+    else renderBudgets();
+  }
+
+  /* ---------- CSV export ---------- */
+  function csvCell(v) {
+    var s = String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;          // block spreadsheet formula injection
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  function exportCsv() {
+    var rows = filtered();
+    var lines = [['Date', 'Category', 'Description', 'Amount (INR)', 'Payment method'].map(csvCell).join(',')];
+    rows.forEach(function (e) {
+      lines.push([e.date, e.category, e.description, (e.amountPaise / 100).toFixed(2), e.method].map(csvCell).join(','));
+    });
+    var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'expenses.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('Exported ' + rows.length + ' expense' + (rows.length === 1 ? '' : 's') + ' to CSV.');
+  }
+
+  /* ---------- events ---------- */
+  document.querySelector('.tabs').addEventListener('click', function (ev) {
+    var tab = ev.target.closest('.tab');
+    if (!tab) return;
+    if (tab.dataset.new) openForm(null); else go(tab.dataset.view);
+  });
+  $('#reset').addEventListener('click', function () {
+    if (window.confirm('Reset all demo data back to the sample expenses?')) {
+      state = seed(); save(); filt = { month: '', cat: '', q: '' }; dashMonth = currentMonth();
+      toast('Demo data reset.'); go('dashboard');
+    }
+  });
+  app.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-action]');
+    if (!el) return;
+    var a = el.dataset.action, id = parseInt(el.dataset.id, 10);
+    if (a === 'go') go(el.dataset.view);
+    else if (a === 'new') openForm(null);
+    else if (a === 'edit') openForm(id);
+    else if (a === 'export') exportCsv();
+    else if (a === 'clear') { filt = { month: '', cat: '', q: '' }; renderExpenses(); }
+    else if (a === 'pick-month') { dashMonth = el.dataset.month; renderDashboard(); }
+    else if (a === 'delete') {
+      if (window.confirm('Delete this expense?')) {
+        state.expenses = state.expenses.filter(function (e) { return e.id !== id; });
+        save(); updateList(); toast('Expense deleted.');
+      }
+    }
+  });
+  app.addEventListener('input', function (ev) {
+    if (ev.target.dataset.role === 'f-q') { filt.q = ev.target.value.trim().slice(0, 50); updateList(); }
+  });
+  app.addEventListener('change', function (ev) {
+    var role = ev.target.dataset.role;
+    if (role === 'dash-month') { dashMonth = validMonth(ev.target.value) ? ev.target.value : currentMonth(); renderDashboard(); }
+    else if (role === 'f-month') { filt.month = validMonth(ev.target.value) ? ev.target.value : ''; updateList(); }
+    else if (role === 'f-cat') { filt.cat = ev.target.value; updateList(); }
+  });
+  app.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var fd = new FormData(ev.target);
+    if (ev.target.id === 'expense-form') {
+      var values = { amount: fd.get('amount'), category: fd.get('category'), description: fd.get('description'),
+        date: fd.get('date'), method: fd.get('method') };
+      var res = validateExpense(values);
+      if (Object.keys(res.errors).length) { form.values = values; form.errors = res.errors; renderForm(); return; }
+      if (editId) {
+        state.expenses = state.expenses.map(function (e) {
+          return e.id === editId ? { id: e.id, amountPaise: res.clean.amountPaise, category: res.clean.category,
+            description: res.clean.description, date: res.clean.date, method: res.clean.method } : e;
+        });
+        toast('Expense updated.');
+      } else {
+        state.expenses.push({ id: state.nextId++, amountPaise: res.clean.amountPaise, category: res.clean.category,
+          description: res.clean.description, date: res.clean.date, method: res.clean.method });
+        toast('Expense added.');
+      }
+      save(); editId = null; go('expenses');
+    } else if (ev.target.id === 'budget-form') {
+      var errors = {}, vals = {}, updates = {};
+      CATEGORIES.forEach(function (c) {
+        var raw = String(fd.get(c) || '').trim(); vals[c] = raw;
+        if (!raw) { updates[c] = null; return; }
+        try { updates[c] = parseAmount(raw); } catch (e) { errors[c] = e.message; }
+      });
+      if (Object.keys(errors).length) { renderBudgets(errors, vals); return; }
+      CATEGORIES.forEach(function (c) { if (updates[c] === null) delete state.budgets[c]; else state.budgets[c] = updates[c]; });
+      save(); toast('Budgets saved.'); renderBudgets();
+    }
+  });
+
+  go('dashboard');
+})();
+</script>
+</body>
+</html>

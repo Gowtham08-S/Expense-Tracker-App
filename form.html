@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Expense Tracker{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1></div>
+<form method="post" class="panel form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <label>Amount (₹)
+    <input name="amount" inputmode="decimal" value="{{ values.get('amount', '') }}" placeholder="250.00" required>
+    {% if errors.amount %}<span class="err">{{ errors.amount }}</span>{% endif %}
+  </label>
+
+  <label>Category
+    <select name="category_id" required>
+      <option value="">Choose...</option>
+      {% for c in categories %}<option value="{{ c.id }}" {% if values.get('category_id')|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    {% if errors.category_id %}<span class="err">{{ errors.category_id }}</span>{% endif %}
+  </label>
+
+  <label>Description
+    <input name="description" maxlength="100" value="{{ values.get('description', '') }}" placeholder="What was it for?" required>
+    {% if errors.description %}<span class="err">{{ errors.description }}</span>{% endif %}
+  </label>
+
+  <div class="two">
+    <label>Date
+      <input type="date" name="expense_date" value="{{ values.get('expense_date', '') }}" required>
+      {% if errors.expense_date %}<span class="err">{{ errors.expense_date }}</span>{% endif %}
+    </label>
+    <label>Payment method
+      <select name="payment_method">
+        {% for m in methods %}<option {% if values.get('payment_method') == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+      </select>
+      {% if errors.payment_method %}<span class="err">{{ errors.payment_method }}</span>{% endif %}
+    </label>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn" type="submit">Save</button>
+    <a class="btn ghost" href="{{ url_for('main.expenses') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

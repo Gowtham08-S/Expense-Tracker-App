@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Budgets · Expense Tracker{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Monthly budgets</h1></div>
+<form method="post" class="panel form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="muted">Set a monthly limit per category (in ₹). Leave blank for no budget. The dashboard warns you at 80% and when you go over.</p>
+  {% for c in categories %}
+  <label>{{ c.name }}
+    <input name="budget_{{ c.id }}" inputmode="decimal" placeholder="No budget" value="{{ values.get('budget_' ~ c.id, '') }}">
+    {% if errors.get('budget_' ~ c.id) %}<span class="err">{{ errors.get('budget_' ~ c.id) }}</span>{% endif %}
+  </label>
+  {% endfor %}
+  <div class="form-actions"><button class="btn" type="submit">Save budgets</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Expense Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">💸 Expense Tracker</a>
+    <nav>
+      <a href="{{ url_for('main.dashboard') }}" {% if request.endpoint == 'main.dashboard' %}class="active"{% endif %}>Dashboard</a>
+      <a href="{{ url_for('main.expenses') }}" {% if request.endpoint == 'main.expenses' %}class="active"{% endif %}>Expenses</a>
+      <a href="{{ url_for('main.budgets') }}" {% if request.endpoint == 'main.budgets' %}class="active"{% endif %}>Budgets</a>
+      <a class="btn small" href="{{ url_for('main.new_expense') }}">+ Add</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap foot">
+  <span>Built with Python, Flask &amp; SQLite</span>
+  {% if demo_mode %}
+  <form method="post" action="{{ url_for('main.demo_reset') }}" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="link" type="submit">Reset demo data</button>
+  </form>
+  {% endif %}
+</footer>
+</body>
+</html>

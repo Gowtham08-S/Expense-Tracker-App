@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Expense Tracker{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard <span class="muted">{{ d.label }}</span></h1>
+  <form method="get" class="inline">
+    <input type="month" name="month" value="{{ d.month }}" aria-label="Month" onchange="this.form.submit()">
+    <noscript><button class="btn small">Go</button></noscript>
+  </form>
+</div>
+
+<section class="cards">
+  <div class="card"><span>Total spent</span><strong>{{ d.total|inr }}</strong></div>
+  <div class="card"><span>Transactions</span><strong>{{ d.transactions }}</strong></div>
+  <div class="card"><span>Average per day</span><strong>{{ d.average_per_day|inr }}</strong></div>
+  <div class="card"><span>Top category</span><strong>{{ d.top_category or '-' }}</strong></div>
+</section>
+
+<div class="grid2">
+  <section class="panel">
+    <h2>Spending by category</h2>
+    {% for c in d.breakdown %}
+      <div class="row-bar">
+        <div class="row-top"><span>{{ c.name }} <small class="muted">({{ c.count }})</small></span>
+          <span>{{ c.total|inr }} <small class="muted">{{ c.share }}%</small></span></div>
+        <div class="track"><div class="fill" style="width: {{ c.bar }}%"></div></div>
+      </div>
+    {% else %}<p class="muted">No expenses in {{ d.label }}. <a href="{{ url_for('main.new_expense') }}">Add one</a>.</p>{% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Last 6 months</h2>
+    <div class="trend">
+      {% for t in d.trend %}
+        <a class="tbar {% if t.month == d.month %}current{% endif %}" href="{{ url_for('main.dashboard', month=t.month) }}">
+          <em>{{ t.total|inr }}</em>
+          <div class="col"><div class="fill" style="height: {{ t.height }}%"></div></div>
+          <small>{{ t.label }}</small>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="grid2">
+  <section class="panel">
+    <h2>Budgets <a class="small-link" href="{{ url_for('main.budgets') }}">Edit</a></h2>
+    {% for b in d.budgets %}
+      <div class="row-bar">
+        <div class="row-top"><span>{{ b.name }}</span>
+          <span class="status {{ b.status }}">{{ b.spent|inr }} / {{ b.limit|inr }} ({{ b.percent }}%)</span></div>
+        <div class="track"><div class="fill {{ b.status }}" style="width: {{ b.bar }}%"></div></div>
+      </div>
+    {% else %}<p class="muted">No budgets set yet. <a href="{{ url_for('main.budgets') }}">Set budgets</a>.</p>{% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Recent expenses <a class="small-link" href="{{ url_for('main.expenses', month=d.month) }}">View all</a></h2>
+    <table>
+      {% for e in d.recent %}
+      <tr><td>{{ e.expense_date }}</td><td>{{ e.description }}<br><small class="muted">{{ e.category }}</small></td>
+          <td class="num">{{ e.amount_paise|inr }}</td></tr>
+      {% else %}<tr><td class="muted">Nothing yet.</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+{% endblock %}
